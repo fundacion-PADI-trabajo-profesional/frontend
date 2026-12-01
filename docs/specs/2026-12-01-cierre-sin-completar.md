@@ -31,8 +31,9 @@ Un área "cerrada sin completar" no se guarda: se deduce (evaluación con motivo
 
 **Backend.** `PUT /evaluaciones/:id/cierre-sin-completar`, body `{ motivo }`.
 - Con motivo: exige que haya al menos un área sin terminar (N o E); si no, 400 `EVALUACION_YA_COMPLETA`.
-  Las áreas N/E pasan a D (el puntaje parcial se conserva), la evaluación queda D y se guarda el motivo.
-  Si ya estaba cerrada, sólo cambia el motivo.
+  Cada área N/E se cierra con lo cargado, contando lo que falta como no logrado: D, salvo que los puntos
+  ya cargados alcancen para aprobar (entonces A; ver "Corrección"). La evaluación se recalcula de sus
+  áreas y se guarda el motivo. Si ya estaba cerrada, sólo cambia el motivo.
 - Con `motivo: null` (reabrir): cada área se recalcula desde sus respuestas (sin respuestas → N), se
   recalcula la evaluación y se borra el motivo. Sin motivo previo no hace nada.
 - Motivo inválido: 400 `MOTIVO_INCOMPLETA_INVALIDO`. Permisos y alumno dado de baja: igual que
@@ -52,6 +53,14 @@ Un área "cerrada sin completar" no se guarda: se deduce (evaluación con motivo
   El chip de estado de la evaluación dice "Desaprobada · se rehusó" / "Desaprobada · no evaluada" en
   `EvaluacionesTable` y `EvaluacionesList`.
 - Excel de evaluaciones: lo arma el backend sin el motivo; queda "Desaprobada" (fuera de alcance).
+
+## Corrección a la decisión 2 (encontrada al implementar, avisada a Nacho)
+"Las incompletas quedan desaprobadas" tenía un caso malo: un chico que logra 7 de 10 pautas (aprueba con 6)
+y se rehúsa a las últimas quedaba con el área desaprobada, cuando por la regla del instrumento (lo no hecho
+es incorrecto) está aprobada. Además las estadísticas de puntaje (heatmap, riesgo) usan el puntaje y el
+reporte de escuela el estado: forzar D los hacía discrepar. Se implementó la regla del instrumento:
+el área incompleta queda A si lo cargado alcanza, D si no. Una evaluación puede entonces quedar
+"Aprobada" con motivo (todas las áreas alcanzan); el aviso de la ficha lo sigue mostrando.
 
 ## Llamadas de Claude (Nacho no las vio)
 - Nombres: columna `motivo_incompleta`, valores `rehuso` / `no_evaluable`, ruta `cierre-sin-completar`

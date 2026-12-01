@@ -5,7 +5,7 @@ import { MOTIVOS_INCOMPLETA, type MotivoIncompleta } from "../../utils/cierreSin
 interface Props {
   open: boolean
   onClose: () => void
-  /** Nombres de las áreas que quedarían desaprobadas por no estar terminadas. */
+  /** Nombres de las áreas sin terminar, que se cierran con lo que tengan cargado. */
   areasPendientes: string[]
   /** Cierra la evaluación con ese motivo. Si rechaza, el diálogo muestra el mensaje y queda abierto. */
   onConfirmar: (motivo: MotivoIncompleta) => Promise<void>
@@ -42,9 +42,10 @@ export default function CierreSinCompletar({ open, onClose, areasPendientes, onC
       <DialogTitle sx={{ fontWeight: 700 }}>Cerrar sin completar</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Para cuando no se puede terminar de evaluar. La evaluación queda <strong>desaprobada</strong>
-          {areasPendientes.length > 0 && <> y las áreas sin terminar ({areasPendientes.join(", ")}) también</>}.
-          Lo que ya cargaste no cambia, y se puede reabrir después.
+          Para cuando no se puede terminar de evaluar. La evaluación se cierra con lo que ya cargaste:{" "}
+          <strong>lo que falta responder cuenta como no logrado</strong>
+          {areasPendientes.length > 0 && <> ({areasPendientes.join(", ")})</>}.
+          Se puede reabrir después.
         </Typography>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>¿Por qué no se completó?</Typography>
         <RadioGroup value={motivo ?? ""} onChange={(e) => setMotivo(e.target.value as MotivoIncompleta)}>

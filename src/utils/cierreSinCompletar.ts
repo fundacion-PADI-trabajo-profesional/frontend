@@ -1,9 +1,10 @@
 /**
  * Cierre de una evaluación sin completar (ADR 0023): cuando al chico no se lo puede terminar de evaluar
- * (se rehúsa, o casi no vino), la evaluación se cierra como desaprobada y se guarda el motivo.
+ * (se rehúsa, o casi no vino), la evaluación se cierra con lo que tenga cargado y se guarda el motivo.
  *
- * No es un estado nuevo: la evaluación y sus áreas sin terminar quedan en "D". Qué áreas se cerraron
- * sin completar no se guarda: se deduce (`areaCerradaSinCompletar`).
+ * No es un estado nuevo: lo que falta responder cuenta como no logrado, así que las áreas sin terminar
+ * quedan casi siempre en "D" (y en "A" si los puntos cargados ya alcanzaban). Qué áreas se cerraron sin
+ * completar no se guarda: se deduce (`areaCerradaSinCompletar`).
  */
 
 export type MotivoIncompleta = "rehuso" | "no_evaluable";

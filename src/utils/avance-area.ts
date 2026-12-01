@@ -5,6 +5,8 @@ export interface AreaConAvance {
   pautasRespondidas?: number;
   /** Pautas activas del área. */
   totalPreguntas?: number;
+  /** El área quedó desaprobada porque la evaluación se cerró sin completar (ADR 0023), no por sus respuestas. */
+  cerradaSinCompletar?: boolean;
 }
 
 export type EstadoAnillo = "aprobada" | "desaprobada" | "en_progreso" | "sin_empezar";
@@ -27,7 +29,9 @@ export interface Anillo {
 export function anilloDeArea(area: AreaConAvance): Anillo {
   const estadoId = (area.estadoId || "").toUpperCase();
   if (estadoId === "A" || estadoId === "C") return { estado: "aprobada", porcentaje: 100, centro: null, leyenda: "Aprobada" };
-  if (estadoId === "D") return { estado: "desaprobada", porcentaje: 100, centro: null, leyenda: "Desaprobada" };
+  if (estadoId === "D") {
+    return { estado: "desaprobada", porcentaje: 100, centro: null, leyenda: area.cerradaSinCompletar ? "Sin completar" : "Desaprobada" };
+  }
 
   const total = area.totalPreguntas ?? 0;
   const respondidas = Math.min(area.pautasRespondidas ?? 0, total);

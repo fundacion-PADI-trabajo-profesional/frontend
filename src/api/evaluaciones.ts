@@ -3,6 +3,7 @@
 import { getAuthHeaders } from "./auth"
 import type { TipoEvaluacion } from "../utils/tipo-evaluacion"
 import { esRangoSesiones, type DatosEvaluador } from "../utils/datosEvaluador"
+import { esMotivoIncompleta, type MotivoIncompleta } from "../utils/cierreSinCompletar"
 
 const API_URL = import.meta.env.VITE_API_URL
 
@@ -103,6 +104,8 @@ export interface EvaluacionInstancia {
   areas?: AreaDetalle[]
   /** Preguntas para el evaluador (ADR 0020). */
   datosEvaluador?: DatosEvaluador
+  /** Si la evaluación se cerró sin completar (ADR 0023), por qué. Null = evaluación normal. */
+  motivoIncompleta?: MotivoIncompleta | null
 }
 
 export interface CreateEvaluacionPayload {
@@ -129,6 +132,7 @@ interface RawEvaluacionBackend {
   en_tratamiento?: boolean | null;
   tiene_cud?: boolean | null;
   observaciones?: string | null;
+  motivo_incompleta?: string | null;
   estudiantes?: {
     id?: string;
     fecha_baja?: string | null;
@@ -218,6 +222,7 @@ function mapToCamelCase(data: RawEvaluacionBackend): EvaluacionInstancia {
       tieneCud: typeof data.tiene_cud === "boolean" ? data.tiene_cud : null,
       observaciones: data.observaciones || null,
     },
+    motivoIncompleta: esMotivoIncompleta(data.motivo_incompleta) ? data.motivo_incompleta : null,
   };
 }
 
@@ -389,6 +394,23 @@ export async function guardarDatosEvaluador(id: string, datos: DatosEvaluador): 
   const responseData = await res.json().catch(() => ({}))
   if (!res.ok) {
     throw new EvaluacionApiError(responseData.message || "Error al guardar los datos del evaluador", responseData.error?.code)
+  }
+  return mapToCamelCase(responseData.data as RawEvaluacionBackend)
+}
+
+/**
+ * Cierra como desaprobada una evaluación que no se puede terminar, o la reabre con `null`:
+ * PUT /evaluaciones/:id/cierre-sin-completar { motivo } (ADR 0023).
+ */
+export async function cerrarSinCompletar(id: string, motivo: MotivoIncompleta | null): Promise<EvaluacionInstancia> {
+  const res = await fetch(`${API_URL}/evaluaciones/${id}/cierre-sin-completar`, {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ motivo }),
+  })
+  const responseData = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new EvaluacionApiError(responseData.message || "Error al cerrar la evaluación", responseData.error?.code)
   }
   return mapToCamelCase(responseData.data as RawEvaluacionBackend)
 }

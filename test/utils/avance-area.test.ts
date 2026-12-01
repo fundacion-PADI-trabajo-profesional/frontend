@@ -12,6 +12,10 @@ describe("anilloDeArea", () => {
     expect(anilloDeArea(area("D", 10, 10))).toEqual({ estado: "desaprobada", porcentaje: 100, centro: null, leyenda: "Desaprobada" });
   });
 
+  it("área cerrada sin completar (ADR 0023): cruz roja, pero la leyenda no dice que desaprobó", () => {
+    expect(anilloDeArea({ ...area("D", 0, 7), cerradaSinCompletar: true })).toEqual({ estado: "desaprobada", porcentaje: 100, centro: null, leyenda: "Sin completar" });
+  });
+
   it("área a medias: el número es avance de carga y la leyenda dice cuántas faltan", () => {
     expect(anilloDeArea(area("E", 5, 9))).toEqual({ estado: "en_progreso", porcentaje: 56, centro: "5 de 9", leyenda: "Faltan 4" });
   });

@@ -18,6 +18,7 @@ import {
   enviarRespuestas,
   cambiarTipoEvaluacion,
   guardarDatosEvaluador,
+  cerrarSinCompletar,
   EvaluacionApiError,
   getRespuestasParaRevision,
 } from "../../src/api/evaluaciones";
@@ -525,5 +526,39 @@ describe("datos del evaluador", () => {
     expect(err).toBeInstanceOf(EvaluacionApiError);
     expect((err as EvaluacionApiError).message).toBe("inválido");
     expect((err as EvaluacionApiError).code).toBe("DATOS_EVALUADOR_INVALIDOS");
+  });
+
+  it("cerrarSinCompletar llama a PUT /evaluaciones/:id/cierre-sin-completar con el motivo y mapea motivo_incompleta", async () => {
+    vi.mocked(fetch).mockResolvedValue(mockFetchResponse({ data: { ...rawEval, estado_id: "D", motivo_incompleta: "rehuso" } }));
+
+    const r = await cerrarSinCompletar("ev-1", "rehuso");
+
+    const url = vi.mocked(fetch).mock.calls[0][0] as string;
+    const options = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect(url).toBe(`${API}/evaluaciones/ev-1/cierre-sin-completar`);
+    expect(options.method).toBe("PUT");
+    expect(JSON.parse(options.body as string)).toEqual({ motivo: "rehuso" });
+    expect(r.motivoIncompleta).toBe("rehuso");
+  });
+
+  it("cerrarSinCompletar con null reabre; una evaluación normal llega con motivoIncompleta null", async () => {
+    vi.mocked(fetch).mockResolvedValue(mockFetchResponse({ data: rawEval }));
+
+    const r = await cerrarSinCompletar("ev-1", null);
+
+    expect(JSON.parse((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body as string)).toEqual({ motivo: null });
+    expect(r.motivoIncompleta).toBeNull();
+  });
+
+  it("cerrarSinCompletar en error expone el mensaje del servidor y el código", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockFetchResponse({ message: "ya está completa", error: { code: "EVALUACION_YA_COMPLETA" } }, false, 400)
+    );
+
+    const err = await cerrarSinCompletar("ev-1", "rehuso").catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(EvaluacionApiError);
+    expect((err as EvaluacionApiError).message).toBe("ya está completa");
+    expect((err as EvaluacionApiError).code).toBe("EVALUACION_YA_COMPLETA");
   });
 });

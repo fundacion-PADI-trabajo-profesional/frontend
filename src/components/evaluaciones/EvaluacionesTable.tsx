@@ -2,6 +2,7 @@ import { Box, Table, TableHead, TableRow, TableCell, TableBody, TableContainer, 
 import type { AreaDetalle, EvaluacionInstancia } from "../../api/evaluaciones"
 import AnillosAreas from "./AnillosAreas"
 import { formatearFecha } from "../../utils/fechas"
+import { etiquetaEstadoEvaluacion } from "../../utils/cierreSinCompletar"
 
 function getEstadoColor(estado: string) {
   switch (estado) {
@@ -62,13 +63,13 @@ export default function EvaluacionesTable({
 }: Props) {
   const anillos = (e: EvaluacionInstancia, compacto: boolean) =>
     mostrarAreas && e.areas && e.areas.length > 0 ? (
-      <AnillosAreas areas={e.areas} compacto={compacto} onAreaClick={onAreaClick ? (area) => onAreaClick(e, area) : undefined} />
+      <AnillosAreas areas={e.areas} compacto={compacto} motivoIncompleta={e.motivoIncompleta} onAreaClick={onAreaClick ? (area) => onAreaClick(e, area) : undefined} />
     ) : null
 
   const hayAcciones = !!onDelete || !!onCambiarTipo
 
   const chipEstado = (e: EvaluacionInstancia) => (
-    <Chip label={getEstadoLabel(e.estadoId)} color={getEstadoColor(e.estadoId)} size="small" variant="outlined" />
+    <Chip label={etiquetaEstadoEvaluacion(e.estadoId, e.motivoIncompleta, getEstadoLabel(e.estadoId))} color={getEstadoColor(e.estadoId)} size="small" variant="outlined" />
   )
 
   const acciones = (e: EvaluacionInstancia) => (

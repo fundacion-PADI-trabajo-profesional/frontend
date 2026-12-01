@@ -26,6 +26,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { getEvaluacionesInstancias, eliminarEvaluacionInstancia, getEvaluacionesInstanciasByProfesor, type EvaluacionInstancia } from "../../api/evaluaciones"
 import { permissions } from "../../utils/permissions"
 import { puedeCambiarTipo } from "../../utils/tipo-evaluacion"
+import { etiquetaEstadoEvaluacion } from "../../utils/cierreSinCompletar"
 import ModalCambiarTipo from "./ModalCambiarTipo"
 import { TextField, MenuItem, Grid } from "@mui/material"
 import SinEscuelaAsignada from "../common/SinEscuelaAsignada"
@@ -421,7 +422,7 @@ export default function EvaluacionesList({
                             <TableCell align="center">{getTipoLabel(evaluacion.tipoId)}</TableCell>
                             <TableCell align="center">
                               <Chip
-                                label={getEstadoLabel(evaluacion.estadoId)}
+                                label={etiquetaEstadoEvaluacion(evaluacion.estadoId, evaluacion.motivoIncompleta, getEstadoLabel(evaluacion.estadoId))}
                                 sx={{ fontWeight: 600, ...getEstadoColor(evaluacion.estadoId) }}
                                 size="small"
                               />

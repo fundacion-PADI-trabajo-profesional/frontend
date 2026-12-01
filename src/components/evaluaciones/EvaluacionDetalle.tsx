@@ -26,7 +26,9 @@ import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
 import SchoolIcon from '@mui/icons-material/School';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 
-import { getEvaluacionInstanciaById, type EvaluacionInstancia } from "../../api/evaluaciones"
+import { cerrarSinCompletar, getEvaluacionInstanciaById, type EvaluacionInstancia } from "../../api/evaluaciones"
+import { areaCerradaSinCompletar, etiquetaMotivo, puedeCerrarSinCompletar, type MotivoIncompleta } from "../../utils/cierreSinCompletar"
+import CierreSinCompletar from "./CierreSinCompletar"
 import { datosRevisionDeArea } from "../../utils/revision"
 import EvaluacionWizard from "./EvaluacionWizard"
 import EvaluacionRevision from "./EvaluacionRevision";
@@ -122,6 +124,28 @@ export default function EvaluacionDetalle({ evaluacionId, onBack, areaInicialId 
 
     // Sección "Preguntas para el evaluador"
     const [evaluadorOpen, setEvaluadorOpen] = useState(false);
+
+    // Cierre sin completar (ADR 0023)
+    const [cierreOpen, setCierreOpen] = useState(false);
+    const [reabriendo, setReabriendo] = useState(false);
+    const [errorReabrir, setErrorReabrir] = useState<string | null>(null);
+
+    const confirmarCierre = async (motivo: MotivoIncompleta) => {
+        setData(await cerrarSinCompletar(evaluacionId, motivo));
+        setCierreOpen(false);
+    }
+
+    const reabrir = async () => {
+        setReabriendo(true);
+        setErrorReabrir(null);
+        try {
+            setData(await cerrarSinCompletar(evaluacionId, null));
+        } catch (e: unknown) {
+            setErrorReabrir(e instanceof Error ? e.message : "No se pudo reabrir la evaluación.");
+        } finally {
+            setReabriendo(false);
+        }
+    }
 
     // Carga inicial y recarga
     const loadEvaluationData = async (): Promise<EvaluacionInstancia | null> => {
@@ -232,8 +256,22 @@ export default function EvaluacionDetalle({ evaluacionId, onBack, areaInicialId 
 
             {/* ALERT DE APROBACIÓN GENERAL */}
             {evaluacion.estadoId !== 'N' && evaluacion.estadoId !== 'E' && (
-                <Alert severity={overallStatus.color as 'success' | 'error'} sx={{ mb: 3 }}>
+                <Alert
+                    severity={overallStatus.color as 'success' | 'error'}
+                    sx={{ mb: 3 }}
+                    action={evaluacion.motivoIncompleta && !isReadOnly ? (
+                        <Button color="inherit" size="small" onClick={reabrir} disabled={reabriendo} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                            {reabriendo ? "Reabriendo…" : "Reabrir evaluación"}
+                        </Button>
+                    ) : undefined}
+                >
                     <Typography sx={{ fontWeight: 'bold' }}>ESTADO GENERAL: {overallStatus.label}</Typography>
+                    {evaluacion.motivoIncompleta && (
+                        <Typography variant="body2">
+                            Cerrada sin completar: {etiquetaMotivo(evaluacion.motivoIncompleta).toLowerCase()}.
+                        </Typography>
+                    )}
+                    {errorReabrir && <Typography variant="body2">{errorReabrir}</Typography>}
                     {evaluacion.puntaje !== null && evaluacion.puntaje !== undefined && (
                         <Typography variant="body2">Puntaje Total Obtenido: {evaluacion.puntaje.toFixed(2)}%</Typography>
                     )}
@@ -330,7 +368,10 @@ export default function EvaluacionDetalle({ evaluacionId, onBack, areaInicialId 
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Áreas de Evaluación</Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {evaluacion.areas?.map((area) => {
-                    const statusStyle = getStatusColor(area.estadoId);
+                    const sinCompletar = areaCerradaSinCompletar(evaluacion.motivoIncompleta, area);
+                    const statusStyle = sinCompletar
+                        ? { ...getStatusColor(area.estadoId), label: 'Sin completar' }
+                        : getStatusColor(area.estadoId);
 
                     return (
                         <Paper
@@ -433,6 +474,25 @@ export default function EvaluacionDetalle({ evaluacionId, onBack, areaInicialId 
                     );
                 })()}
             </Box>
+
+            {/* Cuando no se puede terminar de evaluar: el chico se rehúsa o casi no vino (ADR 0023) */}
+            {!isReadOnly && puedeCerrarSinCompletar(evaluacion) && (
+                <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ flex: '1 1 220px' }}>
+                        ¿No se puede terminar de evaluar? Si se rehúsa a participar o no asistió, podés cerrarla igual.
+                    </Typography>
+                    <Button variant="outlined" color="error" onClick={() => setCierreOpen(true)} sx={{ textTransform: 'none', borderRadius: 2 }}>
+                        Cerrar sin completar
+                    </Button>
+                </Box>
+            )}
+
+            <CierreSinCompletar
+                open={cierreOpen}
+                onClose={() => setCierreOpen(false)}
+                areasPendientes={(evaluacion.areas ?? []).filter((a) => a.estadoId !== 'A' && a.estadoId !== 'D').map((a) => a.nombre)}
+                onConfirmar={confirmarCierre}
+            />
 
             <PreguntasEvaluador
                 open={evaluadorOpen}

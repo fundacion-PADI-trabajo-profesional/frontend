@@ -3,6 +3,7 @@ import CheckRoundedIcon from "@mui/icons-material/CheckRounded"
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded"
 import type { AreaDetalle } from "../../api/evaluaciones"
 import { anilloDeArea, type EstadoAnillo } from "../../utils/avance-area"
+import { areaCerradaSinCompletar, type MotivoIncompleta } from "../../utils/cierreSinCompletar"
 
 const COLOR: Record<EstadoAnillo, string> = {
   aprobada: "#2e7d32",
@@ -18,13 +19,15 @@ interface Props {
   onAreaClick?: (area: AreaDetalle) => void
   /** Versión chica para la tabla de escritorio: sólo anillos, con el detalle en el tooltip. */
   compacto?: boolean
+  /** Motivo de cierre sin completar de la evaluación (ADR 0023): sus áreas sin terminar dicen "Sin completar". */
+  motivoIncompleta?: MotivoIncompleta | null
 }
 
 /**
  * Un anillo por área de una evaluación: se llena con el avance de carga y el color dice el estado.
  * La regla de qué se muestra está en `anilloDeArea` (utils/avance-area.ts).
  */
-export default function AnillosAreas({ areas, onAreaClick, compacto = false }: Props) {
+export default function AnillosAreas({ areas, onAreaClick, compacto = false, motivoIncompleta = null }: Props) {
   if (areas.length === 0) return null
   const lado = compacto ? 30 : 56
   const grosor = compacto ? 4 : 5
@@ -39,7 +42,7 @@ export default function AnillosAreas({ areas, onAreaClick, compacto = false }: P
       }
     >
       {areas.map((area) => {
-        const anillo = anilloDeArea(area)
+        const anillo = anilloDeArea({ ...area, cerradaSinCompletar: areaCerradaSinCompletar(motivoIncompleta, area) })
         const color = COLOR[anillo.estado]
         const detalle = [anillo.centro, anillo.leyenda].filter(Boolean).join(" · ")
         const dibujo = (

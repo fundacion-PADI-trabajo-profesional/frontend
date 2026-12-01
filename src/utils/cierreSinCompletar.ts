@@ -48,8 +48,10 @@ export function areaCerradaSinCompletar(
   return area.pautasRespondidas < area.totalPreguntas;
 }
 
-/** Etiqueta del estado de una evaluación: una desaprobada por cierre sin completar dice por qué. */
-export function etiquetaEstadoEvaluacion(estadoId: string, motivo: MotivoIncompleta | null | undefined, base: string): string {
-  if (!motivo || (estadoId || "").toUpperCase() !== "D") return base;
-  return `${base} · ${MOTIVO_CORTO[motivo]}`;
+/**
+ * Etiqueta del estado de una evaluación: una cerrada sin completar dice por qué, quede desaprobada
+ * (lo habitual) o aprobada (si lo cargado alcanzó).
+ */
+export function etiquetaEstadoEvaluacion(_estadoId: string, motivo: MotivoIncompleta | null | undefined, base: string): string {
+  return motivo ? `${base} · ${MOTIVO_CORTO[motivo]}` : base;
 }

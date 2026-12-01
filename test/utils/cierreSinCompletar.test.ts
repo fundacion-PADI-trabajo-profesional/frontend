@@ -64,7 +64,11 @@ describe("etiquetaEstadoEvaluacion", () => {
     expect(etiquetaEstadoEvaluacion("D", "no_evaluable", "Desaprobada")).toBe("Desaprobada · no evaluada");
   });
 
-  it("en cualquier otro caso deja la etiqueta de siempre", () => {
+  it("si con lo cargado alcanzó y quedó aprobada, el motivo se sigue viendo", () => {
+    expect(etiquetaEstadoEvaluacion("A", "rehuso", "Aprobada")).toBe("Aprobada · se rehusó");
+  });
+
+  it("sin motivo deja la etiqueta de siempre", () => {
     expect(etiquetaEstadoEvaluacion("D", null, "Desaprobada")).toBe("Desaprobada");
     expect(etiquetaEstadoEvaluacion("E", undefined, "En progreso")).toBe("En progreso");
   });
